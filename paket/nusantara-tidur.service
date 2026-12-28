@@ -1,0 +1,14 @@
+[Unit]
+Description=Mengunci pemicu bangun supaya laptop tetap tidur di dalam tas (Nusantara Tweaks)
+Documentation=file:/usr/share/doc/nusantara-tweaks/README.md
+# Dijalankan saat menyala, lalu sekali lagi tiap kali akan tidur: pemicunya bisa kembali sesudah bangun.
+Before=sleep.target
+DefaultDependencies=no
+After=sysinit.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/libexec/nusantara-tweaks-tidur jaga
+
+[Install]
+WantedBy=multi-user.target sleep.target

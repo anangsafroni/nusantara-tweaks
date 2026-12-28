@@ -1,0 +1,31 @@
+/* Tema Mac: tombol jendela bulat berwarna dan sudut lebih lapang (GTK 3). */
+headerbar button.titlebutton.minimize, .titlebar button.titlebutton.minimize,
+headerbar button.titlebutton.maximize, .titlebar button.titlebutton.maximize,
+headerbar button.titlebutton.close, .titlebar button.titlebutton.close {
+  min-width: 14px; min-height: 14px;
+  margin: 17px 4px; padding: 0;
+  border-radius: 99px;
+  color: transparent;
+  -gtk-icon-shadow: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .14);
+}
+headerbar button.titlebutton.minimize, .titlebar button.titlebutton.minimize { background-color: #febc2e; }
+headerbar button.titlebutton.maximize, .titlebar button.titlebutton.maximize { background-color: #28c840; }
+headerbar button.titlebutton.close, .titlebar button.titlebutton.close { background-color: #ff5f57; }
+headerbar button.titlebutton.minimize:active, .titlebar button.titlebutton.minimize:active { background-color: #d99a1c; }
+headerbar button.titlebutton.maximize:active, .titlebar button.titlebutton.maximize:active { background-color: #1f9d32; }
+headerbar button.titlebutton.close:active, .titlebar button.titlebutton.close:active { background-color: #d9453e; }
+headerbar button.titlebutton image, .titlebar button.titlebutton image { -gtk-icon-transform: scale(.62); }
+headerbar button.titlebutton.minimize:hover, .titlebar button.titlebutton.minimize:hover,
+headerbar button.titlebutton.maximize:hover, .titlebar button.titlebutton.maximize:hover,
+headerbar button.titlebutton.close:hover, .titlebar button.titlebutton.close:hover { color: rgba(0, 0, 0, .62); }
+headerbar button.titlebutton.minimize:backdrop:not(:hover), headerbar button.titlebutton.maximize:backdrop:not(:hover),
+headerbar button.titlebutton.close:backdrop:not(:hover) { background-color: alpha(#8e8e93, .55); }
+
+window.csd:not(.maximized):not(.tiled):not(.fullscreen) decoration { border-radius: @SUDUT@px; }
+window.csd:not(.maximized):not(.tiled):not(.fullscreen) > .titlebar {
+  border-top-left-radius: @SUDUT@px; border-top-right-radius: @SUDUT@px; }
+window.csd:not(.maximized):not(.tiled):not(.fullscreen).background {
+  border-bottom-left-radius: @SUDUT@px; border-bottom-right-radius: @SUDUT@px; }
+entry { border-radius: 10px; }
+entry.search { border-radius: 99px; }

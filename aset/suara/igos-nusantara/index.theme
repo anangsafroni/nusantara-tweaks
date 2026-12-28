@@ -1,0 +1,8 @@
+[Sound Theme]
+Name=IGOS Nusantara
+Comment=Suara IGOS Nusantara
+Inherits=freedesktop
+Directories=stereo
+
+[stereo]
+OutputProfile=stereo

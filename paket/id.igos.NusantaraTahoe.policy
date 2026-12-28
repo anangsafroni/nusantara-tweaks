@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <action id="id.igos.NusantaraTahoe.sesi">
+    <description>Memilih sesi Nusantara Tweaks di layar masuk</description>
+    <message>Sandi diperlukan untuk memilih sesi di layar masuk</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin_keep</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/nusantara-tahoe-sesi</annotate>
+  </action>
+  <action id="id.igos.NusantaraTahoe.tidur">
+    <description>Mengubah setelan tidur dan pemicu bangun</description>
+    <message>Sandi diperlukan untuk mengubah setelan tidur</message>
+    <defaults><allow_any>no</allow_any><allow_inactive>no</allow_inactive><allow_active>auth_admin</allow_active></defaults>
+    <annotate key="org.freedesktop.policykit.exec.path">/usr/libexec/nusantara-tweaks-tidur</annotate>
+  </action>
+</policyconfig>

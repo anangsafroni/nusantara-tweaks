@@ -1,0 +1,11 @@
+#!/bin/bash
+# Suara Nusantara, dipasang oleh nusantara-tahoe. Bayu membunyikan rana tangkapan layar dengan pw-play,
+# yang belum tentu terpasang. Untuk pemakaian lain, pw-play asli (pipewire-utils) didahulukan.
+case "$#:${1:-}" in
+  1:*/screen-capture.oga) [ -x /usr/bin/nusantara-tahoe ] && exec /usr/bin/nusantara-tahoe --suara --rana "$1" ;;
+esac
+[ -x /usr/bin/pw-play ] && exec /usr/bin/pw-play "$@"
+[ "$#" = 1 ] && [ -f "$1" ] &&
+  exec gst-launch-1.0 -q filesrc location="$1" ! decodebin ! audioconvert ! audioresample ! autoaudiosink
+echo "pw-play: pasang pipewire-utils untuk pemakaian lengkap" >&2
+exit 1

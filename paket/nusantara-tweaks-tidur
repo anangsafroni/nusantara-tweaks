@@ -1,0 +1,171 @@
+#!/usr/bin/python3 -I
+"""Setelan tidur yang butuh root. Dijalankan lewat pkexec oleh aplikasi, dan oleh nusantara-tidur.service.
+
+  atur NAMA=NILAI...  simpan dan terapkan; nama dan nilainya hanya dari daftar SAH
+  kembalikan          hapus semua yang ditulis di sini
+  jaga                matikan pemicu bangun; dijalankan saat menyala dan tiap kali akan tidur
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+AKAR = Path("/")
+YA = {"ya": True, "tidak": False}
+JAM = {str(n): n for n in (0, 1, 2, 3, 6, 12, 24)}
+SAH = {"tutup": YA, "luar": YA, "deep": YA, "jaga": YA, "nvme": YA, "hibernasi": JAM}
+BAWAAN = {"tutup": False, "luar": True, "deep": False, "jaga": False, "nvme": False, "hibernasi": 0}
+# Tutup layar tidak pernah dimatikan: tanpanya Mac tidak bangun saat dibuka. Begitu pula tombol daya dan
+# keyboard bawaan (SPIT), yang tidak tertekan selama layarnya tertutup.
+JANGAN = re.compile("LID|SPIT|PWRB|SLPB|PBTN|SBTN")
+SIMPANAN = "etc/nusantara-tweaks/tidur.json"
+LOGIND = "etc/systemd/logind.conf.d/99-nusantara-tutup.conf"
+SLEEP = "etc/systemd/sleep.conf.d/99-nusantara.conf"
+SUSPEND = "etc/systemd/system/systemd-suspend.service.d/99-nusantara.conf"
+CATATAN = "run/nusantara-tidur.json"  # yang dimatikan sejak menyala, supaya bisa dinyalakan lagi
+LAYANAN = "nusantara-tidur.service"
+KEPALA = "# Ditulis oleh Nusantara Tweaks, halaman Baterai & Tidur. Perubahan di sini akan tertimpa.\n"
+
+
+def baca(jalur, bawaan=None):
+    try:
+        isi = json.loads((AKAR / jalur).read_text())
+        return isi if isinstance(isi, dict) else bawaan
+    except (OSError, ValueError):
+        return bawaan
+
+
+def tulis(jalur, isi):
+    """Isi None: berkasnya dihapus, dan foldernya bila jadi kosong."""
+    p = AKAR / jalur
+    if isi is None:
+        p.unlink(missing_ok=True)
+        if p.parent.name in ("nusantara-tweaks", "systemd-suspend.service.d"):
+            try:
+                p.parent.rmdir()
+            except OSError:
+                pass
+        return
+    p.parent.mkdir(parents=True, exist_ok=True)
+    baru = p.with_name(p.name + ".baru")
+    with open(baru, "w") as f:
+        os.fchmod(f.fileno(), 0o644)
+        f.write(isi)
+    os.replace(baru, p)
+
+
+def systemctl(*perintah):
+    r = subprocess.run(["/usr/bin/systemctl", *perintah], capture_output=True, text=True)
+    if r.returncode:
+        print(f"systemctl {' '.join(perintah)}: {r.stderr.strip()}", file=sys.stderr)
+    return r.returncode == 0
+
+
+def setelan():
+    s = dict(BAWAAN)
+    for k, v in (baca(SIMPANAN) or {}).items():
+        if k in SAH and type(v) is type(BAWAAN[k]) and v in SAH[k].values():
+            s[k] = v
+    return s
+
+
+def urai(argumen):
+    hasil = {}
+    for a in argumen:
+        nama, _, nilai = a.partition("=")
+        if nama not in SAH or nilai not in SAH[nama]:
+            sys.exit(f"setelan tidak dikenal: {a[:40]!r}")
+        hasil[nama] = SAH[nama][nilai]
+    return hasil
+
+
+def pemicu():
+    """{nama: menyala} dari /proc/acpi/wakeup."""
+    teks = (AKAR / "proc/acpi/wakeup").read_text()
+    return {m[1]: m[2] == "enabled" for m in re.finditer(r"^(\w+)\s+S\d\s+\*(enabled|disabled)\b", teks, re.M)}
+
+
+def balik(nama):
+    """Menulis namanya membalik statusnya, jadi hanya dipanggil sesudah statusnya dibaca."""
+    with open(AKAR / "proc/acpi/wakeup", "w") as f:
+        f.write(nama)
+
+
+def jaga():
+    s = setelan()
+    try:
+        kini = pemicu()
+    except OSError:
+        kini = {}
+    catatan = baca(CATATAN, {})
+    mati = {n for n in catatan.get("pemicu", ()) if n in kini}
+    galat = []
+    for n, nyala in kini.items():
+        if nyala and not JANGAN.match(n) if s["jaga"] else n in mati and not nyala:
+            try:
+                balik(n)
+                mati.add(n)
+            except OSError as e:
+                galat.append(f"{n}: {e.strerror}")
+    mati = sorted(mati) if s["jaga"] else []
+    ssd = list(catatan.get("nvme", ()))
+    for p in sorted((AKAR / "sys/bus/pci/devices").glob("*")):
+        try:
+            if not (p / "class").read_text().startswith("0x0108"):
+                continue
+            f = p / "d3cold_allowed"
+            if s["nvme"] and f.read_text().strip() == "1":
+                f.write_text("0")
+                ssd = sorted({*ssd, p.name})
+            elif not s["nvme"] and p.name in ssd:
+                f.write_text("1")
+                ssd.remove(p.name)
+        except OSError as e:
+            galat.append(f"{p.name}: {e.strerror}")
+    tulis(CATATAN, json.dumps({"pemicu": mati, "nvme": ssd}) if mati or ssd else None)
+    if galat:
+        sys.exit("; ".join(galat))
+
+
+def terapkan(s):
+    tulis(LOGIND, KEPALA + "[Login]\nHandleLidSwitch=suspend\nHandleLidSwitchExternalPower=suspend\n"
+          f"HandleLidSwitchDocked={'ignore' if s['luar'] else 'suspend'}\n" if s["tutup"] else None)
+    tidur = ["MemorySleepMode=deep"] if s["deep"] else []
+    if s["hibernasi"]:
+        tidur += [f"HibernateDelaySec={s['hibernasi']}h", "HibernateOnACPower=no"]
+    tulis(SLEEP, KEPALA + "[Sleep]\n" + "\n".join(tidur) + "\n" if tidur else None)
+    # Semua yang meminta "tidur", termasuk desktopnya, ikut memakai ini.
+    tulis(SUSPEND, KEPALA + "[Service]\nExecStart=\nExecStart=/usr/lib/systemd/systemd-sleep suspend-then-hibernate\n"
+          if s["hibernasi"] else None)
+    beres = systemctl("daemon-reload")
+    beres &= systemctl("reload", "systemd-logind.service")
+    if s["jaga"] or s["nvme"]:
+        beres &= systemctl("enable", LAYANAN)
+    elif (AKAR / "etc/systemd/system/multi-user.target.wants" / LAYANAN).is_symlink():
+        beres &= systemctl("disable", LAYANAN)
+    jaga()
+    return beres
+
+
+def main(argumen):
+    if argumen[:1] == ["jaga"] and len(argumen) == 1:
+        jaga()
+    elif argumen[:1] == ["kembalikan"] and len(argumen) == 1:
+        tulis(SIMPANAN, None)
+        return 0 if terapkan(dict(BAWAAN)) else 1
+    elif argumen[:1] == ["atur"] and len(argumen) > 1:
+        s = setelan() | urai(argumen[1:])
+        if s["deep"] and "deep" not in (AKAR / "sys/power/mem_sleep").read_text():
+            sys.exit("Perangkat ini tidak punya mode tidur deep")
+        tulis(SIMPANAN, json.dumps(s, indent=2) + "\n")
+        return 0 if terapkan(s) else 1
+    else:
+        sys.exit(__doc__)
+    return 0
+
+
+if __name__ == "__main__":
+    os.umask(0o022)
+    sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,53 @@
+#!/usr/bin/python3 -I
+"""Dijalankan lewat pkexec: sesi yang ditawarkan layar masuk Bayu untuk pengguna yang meminta.
+
+Hanya menerima dua nama sesi, dan hanya mengubah baris milik pengguna itu sendiri.
+"""
+import os
+import pwd
+import re
+import sys
+
+BERKAS = "/var/lib/bayu-dm/state.conf"
+
+
+def ubah(teks, nama, sesi):
+    hasil, di_dalam, selesai = [], False, False
+    for baris in teks.splitlines():
+        if baris.strip().startswith("["):
+            if di_dalam and not selesai:
+                hasil.append(f"{nama}={sesi}")
+                selesai = True
+            di_dalam = baris.strip() == "[Sessions]"
+        elif di_dalam and baris.split("=", 1)[0].strip() == nama:
+            if selesai:
+                continue
+            baris, selesai = f"{nama}={sesi}", True
+        hasil.append(baris)
+    if not selesai:
+        hasil += [f"{nama}={sesi}"] if di_dalam else ["", "[Sessions]", f"{nama}={sesi}"]
+    return "\n".join(hasil).strip("\n") + "\n"
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1] not in ("nusantara-tahoe", "bayu-wayland"):
+        sys.exit("pakai: nusantara-tahoe-sesi nusantara-tahoe|bayu-wayland")
+    nama = pwd.getpwuid(int(os.environ["PKEXEC_UID"])).pw_name
+    if not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_-]*", nama):
+        sys.exit("nama pengguna ini tidak didukung; pilih sesinya di layar masuk")
+    if not os.path.isdir(os.path.dirname(BERKAS)):
+        sys.exit("layar masuk Bayu tidak ditemukan; pilih sesinya di layar masuk")
+    try:
+        with open(BERKAS) as f:
+            teks = f.read()
+    except FileNotFoundError:
+        teks = ""
+    baru = BERKAS + ".nusantara-tahoe"
+    with open(baru, "w") as f:
+        os.fchmod(f.fileno(), 0o644)
+        f.write(ubah(teks, nama, sys.argv[1]))
+    os.replace(baru, BERKAS)
+
+
+if __name__ == "__main__":
+    main()

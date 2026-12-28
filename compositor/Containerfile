@@ -1,0 +1,13 @@
+# Hanya yang dibutuhkan bayu-compositor dan bayu-session.
+FROM docker.io/almalinux/10-base:latest
+RUN dnf -y install epel-release dnf-plugins-core && dnf config-manager --set-enabled crb && \
+    dnf -y install --setopt=install_weak_deps=False gcc-c++ cmake ninja-build pkgconf gettext python3 \
+      pam-devel gtest-devel dbus-daemon \
+      'pkgconfig(wayland-client)' 'pkgconfig(wayland-server)' 'pkgconfig(wayland-scanner)' \
+      'pkgconfig(wayland-protocols)' 'pkgconfig(egl)' 'pkgconfig(glesv2)' 'pkgconfig(gbm)' \
+      'pkgconfig(libdrm)' 'pkgconfig(xkbcommon)' 'pkgconfig(libsystemd)' 'pkgconfig(fontconfig)' \
+      'pkgconfig(freetype2)' 'pkgconfig(harfbuzz)' 'pkgconfig(icu-uc)' 'pkgconfig(icu-i18n)' \
+      'pkgconfig(libpipewire-0.3)' 'pkgconfig(libinput)' 'pkgconfig(libseat)' 'pkgconfig(libudev)' \
+      'pkgconfig(xcb)' 'pkgconfig(xcb-composite)' 'pkgconfig(xcb-xfixes)' 'pkgconfig(xcb-shape)' \
+      'pkgconfig(xcb-sync)' 'pkgconfig(xcb-render)' && \
+    dnf clean all

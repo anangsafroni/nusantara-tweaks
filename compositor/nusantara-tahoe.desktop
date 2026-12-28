@@ -1,0 +1,8 @@
+[Desktop Entry]
+Name=Nusantara Tweaks
+Comment=Bayu dengan kaca, notch, dan efek jendela ala macOS
+Exec=/usr/lib/nusantara-tahoe/sesi
+TryExec=/usr/lib/nusantara-tahoe/bayu-compositor
+Type=Application
+DesktopNames=Bayu;
+X-GDM-SessionRegisters=true

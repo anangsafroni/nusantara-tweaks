@@ -1,0 +1,22 @@
+#!/bin/sh
+# Sesi "Nusantara Tweaks". Bila ada yang tidak beres, sesi Bayu asli yang dijalankan.
+lib=/usr/lib/nusantara-tahoe
+mark=${XDG_STATE_HOME:-$HOME/.local/state}/nusantara-tahoe/sedang-mulai
+asli() { echo "nusantara-tahoe: $1; memakai sesi Bayu asli" >&2; exec /usr/bin/bayu-wayland-session; }
+
+# Compositor ini hanya cocok dengan versi Bayu tempat ia dibangun.
+[ "$(rpm -q --qf '%{VERSION}-%{RELEASE}' bayu-desktop 2>/dev/null)" = "$(cat $lib/versi 2>/dev/null)" ] ||
+  asli "versi Bayu berbeda dari saat paket ini dibangun"
+[ -x $lib/bayu-compositor ] && [ -x $lib/bayu-session ] || asli "berkasnya tidak lengkap"
+# Tanda ini dihapus setelah 20 detik berjalan; kalau masih ada, percobaan lalu gagal.
+if [ -e "$mark" ]; then rm -f "$mark"; asli "percobaan sebelumnya berhenti terlalu cepat"; fi
+mkdir -p "${mark%/*}" && : > "$mark"
+(sleep 20; rm -f "$mark") &
+
+export BAYU_TWEAK_COMPOSITOR=$lib/bayu-compositor
+# Tombol jendela di kiri untuk aplikasi Bayu; hanya bekerja bila [Window] ButtonsLeft=true di tweak.conf.
+[ -e $lib/tombol/libbayu-toolkit.so.1 ] && export LD_LIBRARY_PATH="$lib/tombol${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+export XDG_CURRENT_DESKTOP=Bayu XDG_SESSION_DESKTOP=Bayu DESKTOP_SESSION=Bayu
+export XDG_SESSION_TYPE=wayland WAYLAND_DISPLAY=bayu-0
+unset DISPLAY XAUTHORITY WAYLAND_SOCKET
+exec $lib/bayu-session "$@"

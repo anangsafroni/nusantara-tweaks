@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Nusantara Tweaks
+Comment=Tampilan macOS dan fitur ala MacBook untuk IGOS Nusantara 26
+Exec=nusantara-tweaks
+Icon=id.igos.NusantaraTahoe
+Categories=Settings;DesktopSettings;
+Keywords=tahoe;terminal;baterai;tidur;tema;theme;macos;tahoe;ikon;wallpaper;dock;notch;
+StartupNotify=true
